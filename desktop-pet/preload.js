@@ -24,4 +24,5 @@ contextBridge.exposeInMainWorld('nyang', {
   dashAction: action => ipcRenderer.send('dash-action', action),
   dashPin: pin => ipcRenderer.send('dash-pin', !!pin),
   dashClose: () => ipcRenderer.send('dash-close'),
+  dismissSession: id => ipcRenderer.send('dismiss-session', String(id)),
 })

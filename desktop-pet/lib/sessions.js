@@ -1,6 +1,5 @@
 // 여러 Claude Code 세션의 상태를 따로따로 기억하고, 고양이에게 보여 줄 "대표 상태"를 고른다.
 // 시간은 밖에서 넣어 준다(now) → 테스트에서 시간을 마음대로 돌릴 수 있게.
-const path = require('path')
 
 const ANGRY_WORDS = /에러|오류|error|안\s?돼|버그|bug|왜/i
 
@@ -24,7 +23,8 @@ class SessionTracker {
   }
 
   _label(s) {
-    const base = s.cwd ? path.basename(s.cwd.replace(/[\\/]+$/, '')) || s.cwd : 'Claude'
+    // Windows(\) 와 macOS/Linux(/) 경로 모두에서 마지막 폴더 이름
+    const base = s.cwd ? s.cwd.split(/[\\/]+/).filter(Boolean).pop() || s.cwd : 'Claude'
     const same = [...this.sessions.values()].filter(o => o !== s && o.baseLabel === base)
     s.baseLabel = base
     s.label = same.length ? `${base}#${s.id.slice(0, 4)}` : base
@@ -252,6 +252,18 @@ class SessionTracker {
     if (s.errorAt && now - s.errorAt < this.limits.errorShowMs && s.state !== 'tool') return 'error'
     if (s.state === 'done' && now - s.doneAt > this.limits.doneShowMs) return 'idle'
     return s.state
+  }
+
+  // 대시보드 ✕ 버튼: 목록에서 뺀다 (같은 세션에서 새 소식이 오면 다시 나타남)
+  remove(id) {
+    const s = this.sessions.get(id)
+    if (!s) return []
+    const fx = []
+    this._endTurn(s, s.lastEventAt, false, fx)
+    this.sessions.delete(id)
+    for (const o of this.sessions.values()) if (o.baseLabel === s.baseLabel) this._label(o)
+    fx.push({ type: 'gone', sessionId: id })
+    return fx
   }
 
   view(now) {

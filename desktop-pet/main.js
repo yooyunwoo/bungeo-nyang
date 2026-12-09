@@ -526,6 +526,11 @@ ipcMain.on('interact', (e, action) => {
 ipcMain.handle('dash-data', e => (fromDash(e) ? dashData() : null))
 ipcMain.on('dash-pin', (e, pin) => { if (fromDash(e)) dashPinned = !!pin })
 ipcMain.on('dash-close', e => { if (fromDash(e)) dash.close() })
+ipcMain.on('dismiss-session', (e, id) => {
+  if (!fromDash(e) || typeof id !== 'string') return
+  applyEffects(tracker.remove(id))
+  pushPet()
+})
 ipcMain.on('dash-action', async (e, action) => {
   if (!fromDash(e)) return
   const wasPinned = dashPinned

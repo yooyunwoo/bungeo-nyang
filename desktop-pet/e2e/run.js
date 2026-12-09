@@ -231,6 +231,16 @@ async function shot(pet, name) {
     assert.equal(s.hooks.Stop.length, 1)
   })
 
+  await step('대시보드 ✕ 버튼 → 세션 지우기', async () => {
+    await hook({ session_id: 'test1', cwd: 'C:\\test' }, 'UserPromptSubmit', { prompt: 'hi' })
+    await until(async () => (await dash.$$('#sessions .card')).length === 3, 3000, 'test session shown')
+    await dash.click('nav button[data-tab=now]')
+    await dash.screenshot({ path: path.join(SHOTS, '11-dash-x.png') })
+    await dash.locator('#sessions .card', { has: dash.locator('.title', { hasText: /^test$/ }) }).locator('button.x').click({ timeout: 5000 })
+    await until(async () => (await dash.$$('#sessions .card')).length === 2, 3000, 'test session removed')
+    assert.ok(!(await dash.textContent('#sessions')).includes('test'))
+  })
+
   await step('세션 종료 → 목록에서 제거', async () => {
     await hook(S2, 'SessionEnd', { reason: 'prompt_input_exit' })
     await until(async () => (await dash.$$('#sessions .card')).length === 1, 3000, 'one session')

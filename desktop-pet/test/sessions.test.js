@@ -100,12 +100,25 @@ test('stale detection closes hung turns; session end removes', () => {
   assert.equal(t.view(0).sessions.length, 0)
 })
 
+test('remove (✕) drops the session and closes its turn', () => {
+  const t = new SessionTracker()
+  feed(t, 0, { hook_event_name: 'UserPromptSubmit', prompt: 'x' })
+  feed(t, 5000, { hook_event_name: 'PreToolUse', tool_name: 'Bash' })
+  const fx = t.remove('s1')
+  assert.equal(fx.find(f => f.type === 'turn').ms, 5000)
+  assert.equal(t.view(6000).sessions.length, 0)
+  assert.deepEqual(t.remove('nope'), [])
+  feed(t, 7000, { hook_event_name: 'Stop' })
+  assert.equal(t.view(7000).sessions.length, 1, '새 소식이 오면 다시 나타남')
+})
+
 test('labels are unique across sessions with same folder', () => {
   const t = new SessionTracker()
   t.handle(normalize({ session_id: 'aaaa1111', cwd: 'C:\\code\\proj', hook_event_name: 'Stop' }, 0))
   t.handle(normalize({ session_id: 'bbbb2222', cwd: 'C:\\code\\proj', hook_event_name: 'Stop' }, 0))
   const labels = t.view(0).sessions.map(s => s.label).sort()
   assert.equal(new Set(labels).size, 2)
+  assert.ok(labels.every(l => l.startsWith('proj')), labels.join())
 })
 
 test('compact resets context', () => {
