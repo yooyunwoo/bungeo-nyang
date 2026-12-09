@@ -126,23 +126,15 @@ function renderPet() {
         h('div', { class: 'title' }, `Lv.${p.level} ${p.title}`),
         h('div', { class: 'muted', style: { margin: '2px 0 5px' } }, p.max ? `친밀도 ${p.affection} · 최고 레벨!` : `친밀도 ${p.affection} · 다음 레벨까지 ${p.need - p.into}`),
         h('div', { class: 'bar' }, h('i', { class: 'love', style: { width: Math.round(p.progress * 100) + '%' } })),
-        h('div', { class: 'fish', style: { marginTop: '7px' } }, '간식 ', p.snacks ? '🐟'.repeat(p.snacks) : '없음', h('span', { class: 'muted' }, ` (${p.snacks}/${p.rules.snackMax})`)))),
+        h('div', { class: 'fish', style: { marginTop: '7px' } }, '간식 ', p.snacks ? '🐟'.repeat(p.snacks) : '없음', h('span', { class: 'muted' }, ` (${p.snacks}/${p.snackMax})`)))),
     h('div', { class: 'row', style: { gap: '8px', margin: '4px 0 10px' } },
       h('button', { class: 'btn grow', onclick: () => api.interact('pet') }, '🤚 쓰다듬기'),
       h('button', { class: 'btn grow', disabled: p.snacks <= 0, onclick: () => api.interact('snack') }, '🐟 간식 주기')),
-    h('div', { class: 'card muted' },
-      h('div', {}, `💛 쓰다듬기 +${p.rules.petGain} (고양이 위에서 마우스를 좌우로 문지르기, 하루 ${p.rules.petDailyCap}번까지)`),
-      h('div', {}, `🐟 간식 +${p.rules.snackGain} (매일 ${p.rules.dailySnacks}개 충전, 작업 완료마다 1개 · 하루 ${p.rules.completionSnackDailyCap}개까지)`),
-      h('div', {}, `✅ 작업 완료 +${p.rules.completionGain} (하루 ${p.rules.completionDailyCap}번까지)`),
-      h('div', {}, '💢 연타로 폭발시키면 -1'),
-      h('div', {}, 'Lv.4 부터는 가끔 다정한 말도 합니다냥… 가끔요.')),
     h('div', { class: 'grid' }, stat(`${days}일`, '함께한 날'), stat(p.totalPets, '쓰다듬은 횟수'), stat(p.totalSnacks, '준 간식')),
   )
 }
 
 // ---------------------------------------------------------------- 설정
-const MAIN_MOODS = ['idle', 'working', 'tool', 'wait', 'done', 'error', 'poke', 'pet', 'snack', 'sleep', 'hello']
-const KITTEN_MOODS = ['kittenStart', 'kittenTool', 'kittenDone']
 let settingsBuilt = false
 
 function get(obj, path) { return path.split('.').reduce((o, key) => o?.[key], obj) }
@@ -158,20 +150,6 @@ function check(path, label, hint, opts = {}) {
   return h('label', { class: 'opt' },
     h('input', { type: 'checkbox', 'data-path': path, disabled: opts.disabled, onchange: e => api.setSettings(opts.patch ? opts.patch(e.target.checked) : patchOf(path, e.target.checked)) }),
     h('span', { class: 'grow' }, label, hint ? h('small', {}, hint) : null))
-}
-
-function linesEditor(who, moods) {
-  const sel = h('select', {}, ...moods.map(m => h('option', { value: m }, MOOD_NAMES[m] || m)))
-  const ta = h('textarea', { placeholder: '한 줄에 대사 하나씩. 기본 대사와 섞여서 나와요.\n__TOOL__ = 도구 이름' })
-  const load = () => { ta.value = (get(data.settings, `${who}.customLines`)?.[sel.value] || []).join('\n') }
-  sel.addEventListener('change', load)
-  const save = h('button', { class: 'btn small', onclick: () => {
-    const lines = ta.value.split('\n').map(x => x.trim()).filter(Boolean)
-    api.setSettings({ [who]: { customLines: { [sel.value]: lines } } })
-    save.textContent = '저장됨 ✓'; setTimeout(() => { save.textContent = '저장' }, 1200)
-  } }, '저장')
-  setTimeout(load)
-  return h('div', {}, h('div', { class: 'row', style: { margin: '4px 0' } }, h('span', { class: 'grow muted' }, '내 대사 추가'), sel, save), ta)
 }
 
 function buildSettings() {
@@ -207,15 +185,13 @@ function buildSettings() {
       check('main.notify.apiError', 'API 오류', '사용량 한도, 인증, 서버 오류 등'),
       check('main.notify.toolError', '도구 실패', '테스트 실패 같은 흔한 실패도 포함돼서 기본은 꺼져 있어요'),
       check('main.notify.done', '오래 걸린 작업 완료', '1분 넘게 걸린 작업이 끝났을 때'),
-      check('main.notify.sound', '알림 소리'),
-      linesEditor('main', MAIN_MOODS)),
+      check('main.notify.sound', '알림 소리')),
     h('h3', {}, '🐾 새끼냥 (서브 에이전트)'),
     h('div', { class: 'card' },
       check('kitten.show', '서브 에이전트가 일하면 새끼냥 보이기'),
       check('kitten.bubbles', '새끼냥 말풍선'),
       check('kitten.anim', '새끼냥 애니메이션'),
-      check('kitten.notify.subagentDone', '새끼냥 귀환 알림'),
-      linesEditor('kitten', KITTEN_MOODS)),
+      check('kitten.notify.subagentDone', '새끼냥 귀환 알림')),
     h('h3', {}, '연결'),
     h('div', { class: 'card' },
       h('div', { class: 'row', style: { padding: '4px 0' } }, h('span', { class: 'grow' }, '연결 방식'), modeSel),

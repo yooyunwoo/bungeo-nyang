@@ -35,10 +35,14 @@ test('affection: pet cooldown, snacks, completion, levels', () => {
   r = aff.apply(p, 'snack', now); assert.equal(r.gained, 4); assert.equal(r.pet.snacks, s0 - 1); p = r.pet
   while (p.snacks > 0) p = aff.apply(p, 'snack', now).pet
   r = aff.apply(p, 'snack', now); assert.equal(r.reason, 'noSnack')
-  r = aff.apply(p, 'completion', now); assert.equal(r.pet.snacks, 1); p = r.pet
+  r = aff.apply(p, 'completion', now); assert.equal(r.pet.snacks, 0, '작업 완료로는 간식 안 생김'); assert.equal(r.gained, 1); p = r.pet
+  r = aff.apply(p, 'git', now); assert.equal(r.pet.snacks, 1, 'git commit/push 로 간식'); p = r.pet
   // 다음 날 간식 충전
   p = aff.apply(p, 'pet', now + 86400_000).pet
   assert.equal(p.snacks, 1 + aff.RULES.dailySnacks)
+  // 최대 보관 수
+  const full = { ...p, snacks: aff.RULES.snackMax }
+  assert.equal(aff.apply(full, 'git', now + 86400_000).reason, 'snackFull')
   assert.equal(aff.levelOf(0).level, 1)
   assert.equal(aff.levelOf(20).level, 2)
   assert.equal(aff.levelOf(99999).max, true)

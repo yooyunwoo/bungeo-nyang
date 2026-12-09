@@ -25,6 +25,12 @@ test('full turn: prompt → tool → done, with work time', () => {
   assert.equal(t.view(72_000 + 91_000).mood, 'idle')
 })
 
+test('git commit/push emits snack effects', () => {
+  const t = new SessionTracker()
+  const fx = feed(t, 0, { hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'git commit -m a && git push' } })
+  assert.deepEqual(fx.filter(f => f.type === 'git').map(f => f.action), ['commit', 'push'])
+})
+
 test('angry words in prompt', () => {
   const t = new SessionTracker()
   assert.ok(kinds(feed(t, 0, { hook_event_name: 'UserPromptSubmit', prompt: '왜 에러나지' })).includes('speak:angry'))

@@ -30,12 +30,10 @@ const DEFAULT_SETTINGS = {
   main: {
     bubbles: true, talk: 1, anim: true,
     notify: { permission: true, apiError: true, toolError: false, done: true, sound: true },
-    customLines: { __open: true },
   },
   kitten: {
     show: true, bubbles: true, anim: true,
     notify: { subagentDone: false },
-    customLines: { __open: true },
   },
 }
 
@@ -228,7 +226,7 @@ function dashData() {
     now, view: v,
     stats: { today: st.days[statsLib.dayKey(now)] || statsLib.empty(), week: statsLib.lastDays(st, 7, now), totals: st.totals,
       streak: statsLib.streak(st, now), since: st.since },
-    pet: { ...pet, ...affection.levelOf(pet.affection), rules: affection.RULES },
+    pet: { ...pet, ...affection.levelOf(pet.affection), snackMax: affection.RULES.snackMax },
     settings: settings(),
     connection: connectionInfo(),
     fullscreenSupported: fsWatcher?.supported ?? false,
@@ -263,6 +261,11 @@ function applyEffects(fx) {
         if (f.ok) changeAffection('completion')
         break
       case 'usage': refreshUsage(f.sessionId); break
+      case 'git': {
+        const r = changeAffection('git')
+        if (!r.reason) speak({ mood: f.action === 'push' ? 'gitPush' : 'gitCommit', label: f.label })
+        break
+      }
       case 'compacted': {
         const c = usageCache.get(f.sessionId) || {}
         c.staleTokens = c.contextTokens ?? c.staleTokens ?? null
@@ -549,14 +552,6 @@ ipcMain.on('set-settings', (e, patch) => {
   next.scale = Math.min(2, Math.max(0.5, next.scale))
   next.main.talk = Math.min(2, Math.max(0, Math.round(next.main.talk)))
   if (!['http', 'command'].includes(next.hookMode)) next.hookMode = 'http'
-  for (const who of ['main', 'kitten']) {
-    const cl = {}
-    for (const [k, v] of Object.entries(next[who].customLines || {})) {
-      if (k === '__open') continue
-      if (Array.isArray(v)) cl[k] = v.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 120)).slice(0, 50)
-    }
-    next[who].customLines = { __open: true, ...cl }
-  }
   settingsStore.set(next)
   if (next.scale !== prev.scale) setScale(next.scale)
   if (!next.wander) stopWalk()

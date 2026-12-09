@@ -26,6 +26,17 @@ function toolSummary(name, input) {
   return `${name}: ${base.length > 80 ? base.slice(0, 79) + '…' : base}`
 }
 
+// 성공한 셸 명령에 git commit / git push 가 들어 있는지 (예: "git add . && git commit -m x && git push")
+function gitActions(command) {
+  if (typeof command !== 'string' || !/\bgit\b/.test(command) || /--dry-run/.test(command)) return []
+  const found = new Set()
+  for (const seg of command.split(/&&|\|\||[;|\n]/)) {
+    const m = /^\s*(?:\(\s*)?git((?:\s+-[a-zA-Z-]+(?:[= ](?!commit\b|push\b)[^\s-][^\s]*)?)*)\s+(commit|push)\b/.exec(seg)
+    if (m) found.add(m[2])
+  }
+  return [...found]
+}
+
 function normalize(hook, now = Date.now()) {
   if (!hook || typeof hook !== 'object') return null
   const name = str(hook.hook_event_name, 40)
@@ -51,7 +62,8 @@ function normalize(hook, now = Date.now()) {
     case 'PermissionRequest': {
       const tool = str(hook.tool_name, 100)
       const kind = { PreToolUse: 'toolStart', PostToolUse: 'toolEnd', PostToolUseFailure: 'toolFail', PermissionRequest: 'permission' }[name]
-      return { ...base, kind, tool, toolCat: toolCategory(tool), summary: toolSummary(tool, hook.tool_input),
+      const git = kind === 'toolEnd' && /^(Bash|PowerShell)$/.test(tool) ? gitActions(hook.tool_input?.command) : []
+      return { ...base, kind, tool, toolCat: toolCategory(tool), summary: toolSummary(tool, hook.tool_input), git,
         error: str(hook.error, 300), isInterrupt: hook.is_interrupt === true }
     }
     case 'Notification':
@@ -69,4 +81,4 @@ function normalize(hook, now = Date.now()) {
   }
 }
 
-module.exports = { normalize, toolCategory, toolSummary }
+module.exports = { normalize, toolCategory, toolSummary, gitActions }

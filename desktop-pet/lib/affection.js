@@ -16,7 +16,7 @@ const LEVELS = [
 
 const RULES = {
   petGain: 1, petCooldownMs: 8_000, petDailyCap: 25,
-  snackGain: 4, snackMax: 9, dailySnacks: 3, snackPerCompletion: 1, completionSnackDailyCap: 5,
+  snackGain: 4, snackMax: 9, dailySnacks: 3, snackPerGit: 1,
   completionGain: 1, completionDailyCap: 20,
   angryLoss: 1,
 }
@@ -24,8 +24,8 @@ const RULES = {
 function normalizePet(raw, now = Date.now()) {
   return {
     affection: 0, snacks: RULES.dailySnacks, day: dayKey(now), lastPetGainAt: 0,
-    petGainsToday: 0, completionGainsToday: 0, completionSnacksToday: 0,
-    totalPets: 0, totalSnacks: 0, firstMetAt: now,
+    petGainsToday: 0, completionGainsToday: 0,
+    totalPets: 0, totalSnacks: 0, totalGitSnacks: 0, firstMetAt: now,
     ...(raw && typeof raw === 'object' ? raw : {}),
   }
 }
@@ -45,7 +45,7 @@ function levelOf(affection) {
 function rollDay(p, now = Date.now()) {
   const today = dayKey(now)
   if (p.day === today) return p
-  return { ...p, day: today, petGainsToday: 0, completionGainsToday: 0, completionSnacksToday: 0,
+  return { ...p, day: today, petGainsToday: 0, completionGainsToday: 0,
     snacks: Math.min(RULES.snackMax, p.snacks + RULES.dailySnacks) }
 }
 
@@ -67,9 +67,9 @@ function apply(prev, action, now = Date.now()) {
       break
     case 'completion':
       if (p.completionGainsToday < RULES.completionDailyCap) { gained = RULES.completionGain; p.completionGainsToday++ }
-      if (p.completionSnacksToday < RULES.completionSnackDailyCap && p.snacks < RULES.snackMax) {
-        p.snacks += RULES.snackPerCompletion; p.completionSnacksToday++
-      }
+      break
+    case 'git': // git commit / push 성공 → 간식 +1 (최대 보관 수까지)
+      if (p.snacks < RULES.snackMax) { p.snacks += RULES.snackPerGit; p.totalGitSnacks = (p.totalGitSnacks || 0) + 1 } else reason = 'snackFull'
       break
     case 'angry':
       gained = -Math.min(RULES.angryLoss, p.affection)

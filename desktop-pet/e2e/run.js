@@ -179,6 +179,18 @@ async function shot(pet, name) {
     await dash.screenshot({ path: path.join(SHOTS, '08-dash-now.png') })
   })
 
+  await step('git commit + push 성공 → 간식 2개, 실패한 push 는 안 셈', async () => {
+    await dash.click('nav button[data-tab=pet]')
+    const count = async () => Number(/\((\d+)\/9\)/.exec(await dash.textContent('#tab-pet'))[1])
+    const before = await count()
+    await hook(S1, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: 'git add . && git commit -m "feat" && git push' }, tool_response: {} })
+    await until(async () => (await count()) === before + 2, 3000, 'snacks +2')
+    await hook(S1, 'PostToolUseFailure', { tool_name: 'Bash', tool_input: { command: 'git push' }, error: 'rejected' })
+    await wait(600)
+    assert.equal(await count(), before + 2)
+    assert.equal((await dash.$$('#tab-pet .card.muted')).length, 0, '설명 카드 없음')
+  })
+
   await step('간식 주기 / 쓰다듬기 → 친밀도', async () => {
     await dash.click('nav button[data-tab=pet]')
     await dash.click('#tab-pet button:nth-of-type(2)')
@@ -190,17 +202,12 @@ async function shot(pet, name) {
     await dash.screenshot({ path: path.join(SHOTS, '09-dash-pet.png') })
   })
 
-  await step('설정: 표시줄 끄기 / 새끼냥 설정 / 내 대사', async () => {
+  await step('설정: 표시줄 끄기/켜기, 내 대사 편집기 없음', async () => {
     await dash.click('nav button[data-tab=settings]')
     await dash.click('input[data-path=showHud]')
     await until(async () => /hidden/.test(await pet.$eval('#hud', el => el.className)), 3000, 'hud hidden')
     await dash.click('input[data-path=showHud]')
-    await dash.selectOption('#tab-settings select >> nth=2', 'idle')
-    await dash.fill('#tab-settings textarea >> nth=0', '내가 만든 대사입니다냥')
-    await dash.click('#tab-settings .card:nth-of-type(2) button.btn.small')
-    await wait(600)
-    const saved = await app.evaluate(() => 1)
-    assert.ok(saved)
+    assert.equal((await dash.$$('#tab-settings textarea')).length, 0)
     await dash.screenshot({ path: path.join(SHOTS, '10-dash-settings.png'), fullPage: true })
   })
 
@@ -249,7 +256,7 @@ async function shot(pet, name) {
     assert.equal(st.totals.completions, 1)
     assert.ok(st.totals.workMs > 0)
     const set = JSON.parse(fs.readFileSync(path.join(dataDir, 'settings.json'), 'utf8'))
-    assert.deepEqual(set.main.customLines.idle, ['내가 만든 대사입니다냥'])
+    assert.equal(set.main.customLines, undefined)
     assert.equal(set.scale, 1.1)
   })
 

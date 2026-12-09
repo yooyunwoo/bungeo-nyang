@@ -118,6 +118,7 @@ class SessionTracker {
         break
       }
       case 'toolEnd': {
+        for (const action of ev.git || []) fx.push({ type: 'git', action, ...who })
         if (kitten) { kitten.tool = ''; kitten.lastEventAt = ev.ts; break }
         if (s.state === 'tool' || s.state === 'wait') this._set(s, 'thinking', ev.ts)
         fx.push({ type: 'usage', sessionId: s.id })

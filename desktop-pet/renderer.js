@@ -10,7 +10,7 @@ const kittensEl = $('kittens')
 const api = window.nyang // preload.js 가 넘겨줌 (브라우저 미리보기에선 없음)
 
 let view = { mood: 'idle', tool: '', toolCat: '', kittens: [], hud: null, sessionCount: 0, waiting: 0, level: 1,
-  prefs: { lowPower: false, main: { bubbles: true, talk: 1, anim: true, customLines: {} }, kitten: { show: true, bubbles: true, anim: true, customLines: {} } } }
+  prefs: { lowPower: false, main: { bubbles: true, talk: 1, anim: true }, kitten: { show: true, bubbles: true, anim: true } } }
 let backToIdle = 0
 let lastBubbleAt = 0
 let lastToolBubbleAt = 0
@@ -19,12 +19,9 @@ let lastPokeAt = 0
 
 // ---------------------------------------------------------------- 대사 고르기
 function linesFor(who, mood, extra = {}) {
-  const prefs = view.prefs[who] || {}
-  const custom = (prefs.customLines && Array.isArray(prefs.customLines[mood])) ? prefs.customLines[mood] : []
   let list = [...(LINES[mood] || [])]
   if (mood === 'tool' && extra.toolCat && LINES['tool_' + extra.toolCat] && Math.random() < 0.6) list = [...LINES['tool_' + extra.toolCat]]
   if (view.level >= 4 && WARM_LINES[mood]) list.push(...WARM_LINES[mood])
-  list.push(...custom, ...custom) // 내 대사는 두 배로 자주
   return list.length ? list : LINES.idle
 }
 
@@ -42,7 +39,7 @@ function pick(who, mood, extra = {}, current = '') {
 }
 
 // 말 수 설정: 0 조용 / 1 보통 / 2 수다
-const IMPORTANT = new Set(['wait', 'apiError', 'angry', 'contextHigh', 'lost', 'levelUp', 'connected', 'reconnected', 'notConnected', 'done', 'hello'])
+const IMPORTANT = new Set(['gitCommit', 'gitPush', 'wait', 'apiError', 'angry', 'contextHigh', 'lost', 'levelUp', 'connected', 'reconnected', 'notConnected', 'done', 'hello'])
 const USER_ACTION = new Set(['poke', 'pet', 'petTired', 'snack', 'noSnack', 'angry', 'levelUp'])
 function allowed(mood, force) {
   const m = view.prefs.main
@@ -239,6 +236,9 @@ api?.onAffection(a => {
       setTimeout(() => { flash('chomp', 800); hearts(2); particle('+' + a.gained, { x: 120, y: 30, cls: 'small' }) }, 600)
       setTimeout(() => say('snack'), 650)
     }
+  } else if (a.action === 'git' && !a.reason) {
+    particle('+🐟', { x: 120, y: 25, cls: 'small' })
+    hop()
   } else if (a.action === 'completion' && a.gained > 0) {
     particle('+' + a.gained + '💛', { x: 125, y: 20, cls: 'small' })
   }
