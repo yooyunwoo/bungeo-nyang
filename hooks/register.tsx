@@ -108,9 +108,23 @@ const BUBBLE: Record<Mood, string> = {
   angry: '#D9443F',
 }
 
+// 진단용: 어떤 화면이 그림을 요청했는지 기록 (/nyang debug)
+const seen: string[] = []
+let themeResult = '아직 없음'
+const note = (what: string) => {
+  if (!seen.includes(what)) seen.push(what)
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    void $.theme.set({ backdrop: { scene: 'bungeo-nyang', glass: false } }).catch(() => {})
+    void $.theme
+      .set({ backdrop: { scene: 'bungeo-nyang', glass: false } })
+      .then((r: any) => {
+        themeResult = r.isDrawn ? '그려짐' : '안 그려짐: ' + r.reason
+      })
+      .catch((err: any) => {
+        themeResult = '실패: ' + String(err)
+      })
     await $.command.register({
       name: 'nyang',
       description: '붕어빵냥 보이기/숨기기',
@@ -120,10 +134,17 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('command.run', { command: 'nyang' }, async $ => {
+  on('command.run', { command: 'nyang' }, async ($, e) => {
+    if ((e as any).args?.trim() === 'debug') {
+      return {
+        text:
+          '그림 요청한 화면: ' + (seen.length ? seen.join(', ') : '없음') +
+          '\n배경 설정 결과: ' + themeResult,
+      }
+    }
     const hidden = await update($, isHidden, v => !v)
 
-    return { text: hidden ? '붕어빵냥이 숨었다냥…' : '붕어빵냥 등장이다냥! 🐟' }
+    return { text: hidden ? '숨겠습니다냥… 귀찮았는데 잘됐습니다냥' : '…딱히 보고 싶으셨던 건 아니겠죠냥? 🐟' }
   })
 
   on('prompt.submit', async ($, e, next) => {
@@ -146,6 +167,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
+    note('배경/' + e.surface + '/' + e.props.plugin)
     if (e.props.plugin !== 'bungeo-nyang' || (e.surface !== 'desktop' && e.surface !== 'mobile')) {
       return next(e)
     }
@@ -160,6 +182,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    note('입력창위/' + e.surface + (e.props.isCollapsed ? '(접힘)' : ''))
     if (e.props.hasSurvey || (await read($, isHidden))) {
       return next(e)
     }
