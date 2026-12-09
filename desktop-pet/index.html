@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>붕어빵냥</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+  body { font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  #stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 6px; }
+
+  #bubble {
+    position: relative; max-width: 300px; margin-bottom: 6px;
+    padding: 10px 16px; border: 2.5px solid #C98A3B; border-radius: 16px;
+    background: #FFF8EC; color: #6B4423; font-size: 15px; font-weight: 700;
+    line-height: 1.45; text-align: center; word-break: keep-all;
+    box-shadow: 0 2px 6px rgba(0,0,0,.12);
+    transition: opacity .25s, transform .25s;
+  }
+  /* 말풍선 꼬리: 테두리 삼각형 위에 안쪽 삼각형 */
+  #bubble::before, #bubble::after { content: ""; position: absolute; left: 50%; transform: translateX(-50%); border-style: solid; }
+  #bubble::before { bottom: -14px; border-width: 14px 10px 0; border-color: #C98A3B transparent transparent; }
+  #bubble::after  { bottom: -10px; border-width: 11px 8px 0;  border-color: #FFF8EC transparent transparent; }
+  #bubble.angry { border-color: #D9443F; color: #D9443F; animation: shake .35s 3; }
+  #bubble.angry::before { border-top-color: #D9443F; }
+  #bubble.hidden { opacity: 0; transform: translateY(6px); }
+
+  #cat { width: 190px; cursor: grab; -webkit-user-drag: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.18)); }
+  #cat.hop { animation: hop .3s ease-out; }
+  #cat.angry { animation: shake .35s 3; }
+  #cat.working { animation: bob 1.2s ease-in-out infinite; }
+
+  @keyframes hop { 40% { transform: translateY(-14px); } }
+  @keyframes bob { 50% { transform: translateY(-3px) rotate(-1.5deg); } }
+  @keyframes shake { 25% { transform: translateX(-4px) rotate(-2deg); } 75% { transform: translateX(4px) rotate(2deg); } }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <div id="bubble"></div>
+    <img id="cat" src="cat.png" alt="붕어빵 모자 쓴 고양이" draggable="false">
+  </div>
+  <script src="lines.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

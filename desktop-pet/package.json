@@ -1,0 +1,16 @@
+{
+  "name": "bungeo-nyang-pet",
+  "productName": "BungeoNyang",
+  "version": "1.0.0",
+  "description": "화면 위에 떠 있는 붕어빵 모자 고양이. Claude Code가 일하면 말풍선으로 수다 떱니다냥",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "pack:win": "electron-packager . BungeoNyang --platform=win32 --arch=x64 --out=dist --overwrite --ignore=^/dist --ignore=^/preview"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.6.2"
+  }
+}
