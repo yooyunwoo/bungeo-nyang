@@ -1,16 +1,21 @@
 {
   "name": "bungeo-nyang-pet",
   "productName": "BungeoNyang",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "화면 위에 떠 있는 붕어빵 모자 고양이. Claude Code가 일하면 말풍선으로 수다 떱니다냥",
   "main": "main.js",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "pack:win": "electron-packager . BungeoNyang --platform=win32 --arch=x64 --out=dist --overwrite --ignore=^/dist --ignore=^/preview"
+    "test": "node --test test/*.test.js",
+    "test:e2e": "node e2e/run.js",
+    "pack:win": "electron-packager . BungeoNyang --platform=win32 --arch=x64 --out=dist --overwrite --ignore=^/dist --ignore=^/preview --ignore=^/test --ignore=^/e2e --ignore=\"^/node_modules/koffi/(src|doc|build/koffi/(?!win32_x64))\""
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
     "electron": "^45.6.2"
+  },
+  "dependencies": {
+    "koffi": "^2.16.4"
   }
 }

@@ -7,8 +7,9 @@
 <style>
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
   body { font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
-  #stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 6px; }
+  #stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 4px; }
 
+  /* ---- 말풍선 (V1 디자인 그대로) ---- */
   #bubble {
     position: relative; max-width: 300px; margin-bottom: 6px;
     padding: 10px 16px; border: 2.5px solid #C98A3B; border-radius: 16px;
@@ -17,28 +18,116 @@
     box-shadow: 0 2px 6px rgba(0,0,0,.12);
     transition: opacity .25s, transform .25s;
   }
-  /* 말풍선 꼬리: 테두리 삼각형 위에 안쪽 삼각형 */
   #bubble::before, #bubble::after { content: ""; position: absolute; left: 50%; transform: translateX(-50%); border-style: solid; }
   #bubble::before { bottom: -14px; border-width: 14px 10px 0; border-color: #C98A3B transparent transparent; }
   #bubble::after  { bottom: -10px; border-width: 11px 8px 0;  border-color: #FFF8EC transparent transparent; }
   #bubble.angry { border-color: #D9443F; color: #D9443F; animation: shake .35s 3; }
   #bubble.angry::before { border-top-color: #D9443F; }
-  #bubble.hidden { opacity: 0; transform: translateY(6px); }
+  #bubble.alert { border-color: #E8A317; background: #FFF4D6; }
+  #bubble.alert::before { border-top-color: #E8A317; }
+  #bubble.alert::after { border-top-color: #FFF4D6; }
+  #bubble.oops { border-color: #5B8BD9; }
+  #bubble.oops::before { border-top-color: #5B8BD9; }
+  #bubble.love { border-color: #E87FA3; }
+  #bubble.love::before { border-top-color: #E87FA3; }
+  #bubble.hidden { opacity: 0; transform: translateY(6px); pointer-events: none; }
+  #tag { display: block; font-size: 11px; font-weight: 700; color: #B07A3A; margin-bottom: 1px; }
+  #tag:empty { display: none; }
 
-  #cat { width: 190px; cursor: grab; -webkit-user-drag: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.18)); }
-  #cat.hop { animation: hop .3s ease-out; }
-  #cat.angry { animation: shake .35s 3; }
-  #cat.working { animation: bob 1.2s ease-in-out infinite; }
+  /* ---- 고양이 ---- */
+  #catArea { position: relative; width: 190px; }
+  #catWrap { transition: transform .2s; }
+  #catWrap.flip { transform: scaleX(-1); }
+  #cat { display: block; width: 190px; cursor: grab; -webkit-user-drag: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.18)); transform-origin: 50% 100%; }
+  #cat.hop { animation: hop .3s ease-out !important; }
+
+  /* 한가할 때/잘 때는 계속 움직이지 않고 가끔 한 번씩만 숨쉰다 (CPU 절약) */
+  .m-idle.breath  #cat { animation: breathe 4s ease-in-out 1; }
+  .m-sleep #cat { filter: drop-shadow(0 3px 4px rgba(0,0,0,.18)) brightness(.93) saturate(.9); }
+  .m-sleep.breath #cat { animation: breathe 6s ease-in-out 1; }
+  .m-thinking #cat { animation: bob 1.2s ease-in-out infinite; }
+  .m-tool   #cat { animation: bob .7s ease-in-out infinite; }
+  .m-wait   #cat { animation: wiggle 1.6s ease-in-out infinite; }
+  .m-error  #cat { animation: shake .35s 3; }
+  .m-apiError #cat, .m-angry #cat { animation: shake .35s 3; }
+  .m-done   #cat { animation: hop .45s ease-out 2; }
+  .m-compact #cat { animation: squish 1s ease-in-out infinite; }
+  .walking  #cat { animation: waddle .45s ease-in-out infinite !important; }
+  .purr     #cat { animation: purr .18s linear 6 !important; }
+  .chomp    #cat { animation: chomp .25s ease-in-out 3 !important; }
+  /* 저전력: 가만히 있을 때 반복 움직임 끔 / 애니메이션 끔: 전부 끔 */
+  .low.m-idle #cat, .low.m-sleep #cat { animation: none; }
+  .still #cat, .still #catWrap { animation: none !important; transition: none; }
+
+  #badge { position: absolute; top: 4px; right: 6px; font-size: 26px; line-height: 1; pointer-events: none;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
+  #badge.pop { animation: pop .5s ease-out; }
+  #badge.bounce { animation: bounce 1s ease-in-out infinite; }
+  .still #badge { animation: none !important; }
+  #zzz { position: absolute; top: 18px; right: 24px; font-size: 18px; font-weight: 800; color: #8C6A4A; pointer-events: none; display: none; }
+  .m-sleep #zzz { display: block; opacity: .55; }
+  .m-sleep.breath #zzz { animation: zzz 3s ease-in-out 2; }
+  .still #zzz { animation: none; }
+  #fx { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  .p { position: absolute; font-size: 20px; animation: floatUp 1.2s ease-out forwards; }
+  .p.drop { animation: drop .7s ease-in forwards; }
+  .p.small { font-size: 13px; font-weight: 800; color: #E06A8E; }
+
+  /* ---- 모델/컨텍스트 표시 ---- */
+  #hud { margin-top: 2px; height: 18px; display: flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 9px;
+    background: rgba(255,248,236,.92); border: 1.5px solid #E2C08F; color: #6B4423; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  #hud.hidden { visibility: hidden; }
+  #hudBar { width: 46px; height: 6px; border-radius: 3px; background: #EADCC6; overflow: hidden; }
+  #hudFill { height: 100%; width: 0; background: #7BB661; transition: width .4s; }
+  #hudFill.warn { background: #E8A317; } #hudFill.full { background: #D9443F; }
+
+  /* ---- 새끼냥 (서브 에이전트) ---- */
+  #kittens { position: absolute; left: 0; right: 0; bottom: 26px; height: 0; pointer-events: none; }
+  .kitten { position: absolute; width: 64px; text-align: center; pointer-events: auto; animation: popIn .45s ease-out; }
+  .kitten img { width: 64px; display: block; -webkit-user-drag: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.18)); transform-origin: 50% 100%; }
+  .kitten.busy img { animation: bob .6s ease-in-out infinite; }
+  .kitten.idle img { animation: bob 1.4s ease-in-out infinite; }
+  .kitten.leaving { animation: leave .9s ease-in forwards; }
+  .still .kitten img, .still .kitten, .kitten.still img { animation: none !important; }
+  .kitten .kname { display: inline-block; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 10px; font-weight: 700; color: #6B4423; background: rgba(255,248,236,.9); border-radius: 6px; padding: 0 4px; margin-top: -4px; }
+  .kitten .kb { position: absolute; bottom: 100%; width: max-content; max-width: 104px; padding: 3px 7px; margin-bottom: 2px;
+    border: 2px solid #C98A3B; border-radius: 10px; background: #FFF8EC; color: #6B4423; font-size: 11px; font-weight: 700;
+    line-height: 1.3; word-break: keep-all; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .kitten .kb.on { opacity: 1; }
+  .kitten.L .kb { left: 0; } .kitten.R .kb { right: 0; }
+  #more { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 800; color: #6B4423;
+    background: #FFF8EC; border: 1.5px solid #C98A3B; border-radius: 8px; padding: 0 5px; display: none; }
 
   @keyframes hop { 40% { transform: translateY(-14px); } }
   @keyframes bob { 50% { transform: translateY(-3px) rotate(-1.5deg); } }
   @keyframes shake { 25% { transform: translateX(-4px) rotate(-2deg); } 75% { transform: translateX(4px) rotate(2deg); } }
+  @keyframes breathe { 50% { transform: scale(1.012, 1.022); } }
+  @keyframes wiggle { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-4deg); } 80% { transform: rotate(4deg); } 90% { transform: rotate(-2deg); } }
+  @keyframes squish { 50% { transform: scale(1.06, .93); } }
+  @keyframes waddle { 25% { transform: rotate(-3deg) translateY(-2px); } 75% { transform: rotate(3deg) translateY(-2px); } }
+  @keyframes purr { 50% { transform: rotate(1.2deg); } }
+  @keyframes chomp { 50% { transform: scale(1.05, .95); } }
+  @keyframes pop { 0% { transform: scale(.2); } 70% { transform: scale(1.25); } }
+  @keyframes bounce { 50% { transform: translateY(-6px); } }
+  @keyframes zzz { 0% { opacity: 0; transform: translate(0, 6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -16px); } }
+  @keyframes floatUp { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: 1; transform: translateY(-10px) scale(1); } 100% { opacity: 0; transform: translateY(-60px) scale(1.1); } }
+  @keyframes drop { 0% { opacity: 0; transform: translateY(-90px) rotate(-30deg); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(40px) rotate(10deg) scale(.6); } }
+  @keyframes popIn { 0% { opacity: 0; transform: translateY(16px) scale(.4); } 100% { opacity: 1; transform: none; } }
+  @keyframes leave { 30% { transform: translateY(-14px); } 100% { opacity: 0; transform: translateY(10px) scale(.5); } }
 </style>
 </head>
 <body>
   <div id="stage">
-    <div id="bubble"></div>
-    <img id="cat" src="cat.png" alt="붕어빵 모자 쓴 고양이" draggable="false">
+    <div id="bubble" class="hit"><span id="tag"></span><span id="text"></span></div>
+    <div id="catArea">
+      <div id="catWrap"><img id="cat" class="hit" src="cat.png" alt="붕어빵 모자 쓴 고양이" draggable="false"></div>
+      <div id="badge"></div>
+      <div id="zzz">z Z</div>
+      <div id="fx"></div>
+    </div>
+    <div id="hud" class="hit hidden"><span id="hudModel"></span><span id="hudBar"><span id="hudFill"></span></span><span id="hudPct"></span><span id="hudMore"></span></div>
+    <div id="kittens"><div id="more" class="hit"></div></div>
   </div>
   <script src="lines.js"></script>
   <script src="renderer.js"></script>
