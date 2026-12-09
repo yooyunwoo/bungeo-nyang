@@ -19,7 +19,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...FLOAT, surface } as any)
     const pet = await ui.find({ type: 'Text', in: 'pet', text: /▀|▄|█/ } as any)
     expect(pet).toBeDefined()
-    await ui.pointer({ type: 'down', x: 15, y: 10, button: 'left', in: 'pet' } as any)
+    await (ui as any).pointer({ type: 'down', x: 15, y: 10, button: 'left', in: 'pet' } as any)
     const again = await $.ui.mount({ ...FLOAT, surface } as any)
     expect(await again.find({ type: 'Text', in: 'pet', text: POKE } as any)).toBeDefined()
     await again.unmount()
