@@ -134,7 +134,7 @@ function renderHud(v) {
 // ---------------------------------------------------------------- 새끼냥
 const SLOTS = [
   { side: 'L', left: 6, bottom: 0 }, { side: 'R', right: 6, bottom: 0 },
-  { side: 'L', left: 0, bottom: 64 }, { side: 'R', right: 0, bottom: 64 },
+  { side: 'L', left: 0, bottom: 76 }, { side: 'R', right: 0, bottom: 76 },
 ]
 const kittenEls = new Map() // id → el
 function renderKittens(v) {
@@ -159,7 +159,7 @@ function renderKittens(v) {
       el.dataset.slot = slot
       el.dataset.id = k.id
       Object.assign(el.style, { bottom: s.bottom + 'px', ...(s.left != null ? { left: s.left + 'px' } : { right: s.right + 'px' }) })
-      el.innerHTML = '<div class="kb"></div><img src="cat.png" alt="" draggable="false"><span class="kname"></span>'
+      el.innerHTML = '<div class="kb"></div><img src="kitten.png" alt="" draggable="false"><span class="kname"></span>'
       el.addEventListener('click', () => {
         const mins = Math.max(1, Math.round((Date.now() - k.startAt) / 60000))
         kittenSay(k.id, `${el.dataset.type} · ${mins}분째 심부름 중이다냥`, true)

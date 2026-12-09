@@ -132,6 +132,7 @@ async function shot(pet, name) {
     await hook(S1, 'SubagentStart', { agent_id: 'ag1', agent_type: 'Explore' })
     await hook(S1, 'SubagentStart', { agent_id: 'ag2', agent_type: 'Plan' })
     await until(async () => (await pet.$$('.kitten:not(.leaving)')).length === 2, 3000, '2 kittens')
+    assert.equal(await pet.getAttribute('.kitten img', 'src'), 'kitten.png')
     await hook(S1, 'PreToolUse', { agent_id: 'ag1', agent_type: 'Explore', tool_name: 'Grep', tool_input: { pattern: 'x' } })
     await until(async () => (await pet.$$('.kitten.busy')).length === 1, 3000, 'busy kitten')
     await wait(500)
