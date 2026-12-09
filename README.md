@@ -16,19 +16,21 @@
 
 ## 설치
 
-Claude Code 입력창에서:
+Claude Code 입력창에서 두 줄을 차례로 입력하세요:
 
 ```
-/plugin install bungeo-nyang --marketplace yooyunwoo/bungeo-nyang
+/plugin marketplace add yooyunwoo/bungeo-nyang
+/plugin install bungeo-nyang@bungeo-nyang
 ```
-
-마켓플레이스를 추가할지 물으면 `y`, 그다음 설치 범위를 고르세요.
 
 셸에서:
 
 ```
-claude plugin install bungeo-nyang --marketplace yooyunwoo/bungeo-nyang
+claude plugin marketplace add yooyunwoo/bungeo-nyang
+claude plugin install bungeo-nyang@bungeo-nyang
 ```
+
+설치 후 세션을 새로 시작하세요.
 
 ## 대사 바꾸기
 
